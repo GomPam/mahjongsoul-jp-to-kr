@@ -1,0 +1,12 @@
+{
+  "item_definition_character_desc_age_kr.lua": "item_definition_character_desc_age_kr.json",
+  "item_definition_character_desc_birth_kr.lua": "item_definition_character_desc_birth_kr.json",
+  "item_definition_character_desc_bloodtype_kr.lua": "item_definition_character_desc_bloodtype_kr.json",
+  "item_definition_character_desc_cv_kr.lua": "item_definition_character_desc_cv_kr.json",
+  "item_definition_character_desc_kr.lua": "item_definition_character_desc_kr.json",
+  "item_definition_character_desc_stature_kr.lua": "item_definition_character_desc_stature_kr.json",
+  "item_definition_character_name_kr.lua": "item_definition_character_name_kr.json",
+  "item_definition_skin_desc_kr.lua": "item_definition_skin_desc_kr.json",
+  "item_definition_skin_name_kr.lua": "item_definition_skin_name_kr.json",
+  "voice_sound_words_kr.lua": "voice_sound_words_kr.json"
+}

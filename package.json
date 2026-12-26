@@ -1,0 +1,10 @@
+{
+  "name": "mahjongsoul-jp-to-kr",
+  "version": "4.0.18.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "update-glossary": "node scripts/update-glossary.mjs"
+  }
+}

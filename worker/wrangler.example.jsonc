@@ -1,0 +1,30 @@
+{
+  "name": "mahjongsoul-jp-to-kr",
+  "main": "index.js",
+  "compatibility_date": "2025-01-01",
+  "placement": { "region": "gcp:asia-northeast1" },
+  "triggers": { "crons": ["*/2 * * * *"] },
+
+  "vars": {
+    "GITHUB_REPO": "GomPam/mahjongsoul-jp-to-kr",
+    "GITHUB_BRANCH": "main",
+    "REQUIRED_VOTES": "3",
+    "MAX_DAILY_TRANSLATION_NOTICES": "50",
+    "MAX_VOTES_PER_IP": "30",
+    "MAX_PENDING_NOTICES": "30"
+  },
+
+  // 1) npx wrangler d1 create MAHJONGSOUL_JP_TO_KR_DB
+  // 2) Paste database_id below, then:
+  //    npx wrangler d1 execute MAHJONGSOUL_JP_TO_KR_DB --remote --file=./schema.sql
+  // 3) npx wrangler deploy
+  // 4) Copy .dev.vars.example -> .dev.vars, fill secrets, then:
+  //    npx wrangler secret bulk .dev.vars
+  "d1_databases": [
+    {
+      "binding": "MAHJONGSOUL_JP_TO_KR_DB",
+      "database_name": "MAHJONGSOUL_JP_TO_KR_DB",
+      "database_id": "REPLACE_WITH_YOUR_DATABASE_ID"
+    }
+  ]
+}
