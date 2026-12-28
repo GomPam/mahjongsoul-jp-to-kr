@@ -2,9 +2,9 @@
 
 # 🀄 작혼 일본 서버 한글 패치
 
-**작혼: 리치 마작 일본 서버(`game.mahjongsoul.com`) 웹 클라이언트용 한국어 유저스크립트**
+**작혼: 리치 마작 일본 서버(`game.mahjongsoul.com`) 웹 클라이언트용 한국어 패치 (브라우저 확장 프로그램 · 유저스크립트)**
 
-[![Version](https://img.shields.io/badge/version-4.0.18.2-blueviolet?style=flat-square)](https://github.com/gompam/mahjongsoul-jp-to-kr)
+[![Version](https://img.shields.io/badge/version-4.0.18.4-blueviolet?style=flat-square)](https://github.com/gompam/mahjongsoul-jp-to-kr)
 [![Server](https://img.shields.io/badge/server-JP%20%E2%86%92%20KR-ff69b4?style=flat-square)](https://game.mahjongsoul.com/)
 [![Platform](https://img.shields.io/badge/platform-PC%20%7C%20Mobile%20Web-00a8e8?style=flat-square)](#설치-방법)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
@@ -22,7 +22,37 @@
 
 ## 🚀 설치 방법
 
-### 💻 PC
+### 🧩 방법 1. 브라우저 확장 프로그램 *(권장)*
+
+#### 💻 PC
+
+1. 사용 중인 브라우저 스토어에서 확장 프로그램 설치
+   - **Chrome / Whale 등 Chromium 계열**: [**Chrome 웹 스토어에서 설치하기**](https://chromewebstore.google.com/detail/igknhcainipikahcadldeggfnacmmbph)
+   - **Microsoft Edge**: [**Edge Add-ons에서 설치하기**](https://microsoftedge.microsoft.com/addons/detail/ndhkjbiimddgoceeboajfelgdcblobfe)
+   - **Firefox**: [**Firefox Add-ons에서 설치하기**](https://addons.mozilla.org/ko/firefox/addon/mahjongsoul-jp-to-kr/)
+2. [작혼 일본 서버](https://game.mahjongsoul.com/) 접속
+
+#### 📱 모바일 (Android)
+
+1. Google Play에서 **Firefox** *(142 이상)* 또는 **Microsoft Edge** 설치
+2. 브라우저에서 확장 프로그램 설치
+   - **Firefox**: [**Firefox Add-ons 설치 페이지**](https://addons.mozilla.org/ko/firefox/addon/mahjongsoul-jp-to-kr/) 접속 → **`Firefox에 추가`** 클릭
+   - **Microsoft Edge**: [**Edge Add-ons 설치 페이지**](https://microsoftedge.microsoft.com/addons/detail/ndhkjbiimddgoceeboajfelgdcblobfe) 접속 → **`받기`** 클릭 *(모바일 스토어 목록에 표시되지 않는 경우 아래 방법 2 이용)*
+3. [작혼 일본 서버](https://game.mahjongsoul.com/) 접속 *(iOS Safari는 아래 방법 2 이용)*
+
+> 💡 기존에 Tampermonkey / Violentmonkey용 유저스크립트를 사용 중이었다면, 구버전과의 중복 실행을 막기 위해 유저스크립트를 비활성화해 주세요. *(최신 버전끼리는 확장 프로그램이 자동으로 우선 실행됩니다.)*
+
+<details>
+<summary><b>수동 설치 (개발자 모드 / 직접 빌드)</b></summary>
+
+- **Chrome / Edge**: `npm run build` 실행 *(또는 [Releases](https://github.com/gompam/mahjongsoul-jp-to-kr/releases)의 `mahjongsoul-jp-to-kr-chromium-v*.zip` 압축 해제)* → `chrome://extensions` *(Edge는 `edge://extensions`)* → **`개발자 모드`** 켜기 → **`압축해제된 확장 프로그램을 로드합니다`** → `dist/extension/chromium` 선택
+- **Firefox**: `about:debugging#/runtime/this-firefox` → **`임시 부가 기능 로드`** → `dist/extension/firefox/manifest.json` 선택
+
+</details>
+
+### 📜 방법 2. 유저스크립트 (PC · 모바일)
+
+#### 💻 PC
 
 1. 확장 프로그램 설치 *(택 1)*
    - **Tampermonkey**: [Chrome / Edge](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) · [Firefox](https://addons.mozilla.org/firefox/addon/tampermonkey/) · [Safari](https://apps.apple.com/app/tampermonkey/id1482490089)
@@ -35,9 +65,9 @@
 > 💡 **기존 접속 이력이 있다면 (최초 1회)**  
 > `F12` 를 연 상태에서 **새로고침 버튼(⟳) 우클릭 → `캐시 비우기 및 강력 새로고침`**, 이후 다시 `F12` 눌러서 창을 닫기.
 
-### 📱 모바일 (웹)
+#### 📱 모바일
 
-- **Android**: **Microsoft Edge** 또는 **Firefox** 설치 → 브라우저 내 확장 기능에서 **Tampermonkey** (또는 Violentmonkey) 추가 → [**유저스크립트 설치하기**](https://raw.githubusercontent.com/gompam/mahjongsoul-jp-to-kr/main/dist/mahjongsoul-jp-to-kr-v4.user.js) 클릭 → [작혼 일본 서버](https://game.mahjongsoul.com/) 접속
+- **Android**: **Microsoft Edge** 또는 **Firefox** 설치 → 브라우저 내 확장 기능에서 **Tampermonkey** (또는 Violentmonkey) 추가 → [**유저스크립트 설치하기**](https://raw.githubusercontent.com/gompam/mahjongsoul-jp-to-kr/main/dist/mahjongsoul-jp-to-kr-v4.user.js) 클릭 → [작혼 일본 서버](https://game.mahjongsoul.com/) 접속 *(가능하면 위 방법 1의 확장 프로그램 직접 설치를 권장)*
 - **iOS**: [**Userscripts**](https://apps.apple.com/app/userscripts/id1463298887) *(무료)* 또는 [**Tampermonkey**](https://apps.apple.com/app/tampermonkey/id1482490089) 설치 → `설정 → 앱 → Safari → 확장 프로그램`에서 활성화 → 스크립트 추가 → [작혼 일본 서버](https://game.mahjongsoul.com/) 접속
 
 ---
@@ -58,7 +88,7 @@
 <summary><b>적용 상태 확인 (개발자 도구)</b></summary>
 
 * `F12` → **Console** 필터에 `MajSoul_KR` 입력 시 패치 로그 확인
-* 콘솔에 `window.__krPatchStats` 입력 시 적용 건수 요약 확인
+* 콘솔에 `window.__krPatchStats` 입력 시 적용 건수 및 실행 출처(`source: 'extension' | 'userscript'`) 확인
 
 </details>
 
