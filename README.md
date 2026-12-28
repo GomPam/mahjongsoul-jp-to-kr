@@ -4,7 +4,7 @@
 
 **작혼: 리치 마작 일본 서버(`game.mahjongsoul.com`) 웹 클라이언트용 한국어 유저스크립트**
 
-[![Version](https://img.shields.io/badge/version-4.0.18.1-blueviolet?style=flat-square)](https://github.com/gompam/mahjongsoul-jp-to-kr)
+[![Version](https://img.shields.io/badge/version-4.0.18.2-blueviolet?style=flat-square)](https://github.com/gompam/mahjongsoul-jp-to-kr)
 [![Server](https://img.shields.io/badge/server-JP%20%E2%86%92%20KR-ff69b4?style=flat-square)](https://game.mahjongsoul.com/)
 [![Platform](https://img.shields.io/badge/platform-PC%20%7C%20Mobile%20Web-00a8e8?style=flat-square)](#설치-방법)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
