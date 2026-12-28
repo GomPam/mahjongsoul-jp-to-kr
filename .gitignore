@@ -1,4 +1,6 @@
 # Build artifacts (extension is built locally or via release; userscript is tracked)
+dist/extension/
+dist/*.zip
 worker/wrangler.jsonc
 worker/.dev.vars
 node_modules/

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MahjongSoul_JP_to_KR
 // @namespace    mahjongsoul-jp-to-kr-v4
-// @version      4.0.18.2
+// @version      4.0.18.4
 // @description  작혼 일본 서버 한글 패치
 // @author       GomPam
 // @license      MIT
@@ -1196,10 +1196,10 @@
         return DEFAULT_DATA_BASE;
     }
 
-    function createStats(version) {
+    function createStats(version, source = 'userscript') {
         return {
             version,
-            source: 'userscript',
+            source,
             fontsPatched: 0,
             langDocsPatched: 0,
             visualsPatched: 0,
@@ -1224,24 +1224,256 @@
         };
     }
 
+    // --- src/runtime/consent.js ---
+    const CONSENT_STORAGE_KEY = 'krPatch_noticeReportOptIn';
+    const CONSENT_MSG_GET = 'MAJSOUL_KR_CONSENT_GET';
+    const CONSENT_MSG_SET = 'MAJSOUL_KR_CONSENT_SET';
+    const CONSENT_MSG_STATE = 'MAJSOUL_KR_CONSENT_STATE';
+    const PRIVACY_POLICY_URL = 'https://github.com/GomPam/mahjongsoul-jp-to-kr/blob/main/PRIVACY.md';
+
+    function createConsentController({ rootWin, isExtension = false, onStateChange } = {}) {
+        let consent = null; // null = unset, true = opt-in, false = opt-out
+        let initialized = false;
+        let attached = false;
+        let bannerHost = null;
+        let initTimer = null;
+        let domReadyHandler = null;
+
+        function getConsent() {
+            return consent;
+        }
+
+        function clearDomReadyHandler() {
+            if (domReadyHandler && rootWin && rootWin.document && typeof rootWin.document.removeEventListener === 'function') {
+                rootWin.document.removeEventListener('DOMContentLoaded', domReadyHandler);
+            }
+            domReadyHandler = null;
+        }
+
+        function removeBanner() {
+            clearDomReadyHandler();
+            if (bannerHost && bannerHost.parentNode) {
+                bannerHost.parentNode.removeChild(bannerHost);
+            }
+            bannerHost = null;
+        }
+
+        function notifyStateChange() {
+            if (typeof onStateChange === 'function') {
+                onStateChange(consent);
+            }
+        }
+
+        function persistConsent(value) {
+            consent = Boolean(value);
+            initialized = true;
+            removeBanner();
+
+            if (isExtension) {
+                try {
+                    rootWin.postMessage({ type: CONSENT_MSG_SET, value: consent }, rootWin.location.origin);
+                } catch (e) {}
+            } else {
+                try {
+                    rootWin.localStorage.setItem(CONSENT_STORAGE_KEY, String(consent));
+                } catch (e) {}
+            }
+
+            notifyStateChange();
+            console.log(TAG, `Notice report consent set: ${consent ? 'opt-in' : 'opt-out'}`);
+        }
+
+        function showBanner() {
+            if (consent !== null || bannerHost || !rootWin || !rootWin.document) return;
+
+            const mount = () => {
+                domReadyHandler = null;
+                if (consent !== null || bannerHost || !rootWin || !rootWin.document) return;
+                const doc = rootWin.document;
+                const target = doc.body || doc.documentElement;
+                if (!target) return;
+
+                const host = doc.createElement('div');
+                host.id = 'majsoul-kr-consent-host';
+                host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;';
+                const shadow = host.attachShadow({ mode: 'open' });
+
+                const styleEl = doc.createElement('style');
+                styleEl.textContent =
+                    '.card{width:320px;max-width:calc(100vw - 32px);background:rgba(24,26,36,0.96);color:#f3f4f6;border:1px solid rgba(255,255,255,0.14);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,0.45);backdrop-filter:blur(8px);font-size:12.5px;line-height:1.5;}' +
+                    '.title{font-weight:700;font-size:13.5px;margin-bottom:6px;color:#fff;}' +
+                    '.desc{color:#d1d5db;margin-bottom:8px;}' +
+                    '.desc a{color:#93c5fd;text-decoration:underline;}' +
+                    '.sub{font-size:11px;color:#9ca3af;margin-bottom:10px;}' +
+                    '.actions{display:flex;justify-content:flex-end;gap:8px;}' +
+                    'button{border:none;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;}' +
+                    '.deny{background:rgba(255,255,255,0.1);color:#e5e7eb;}' +
+                    '.deny:hover{background:rgba(255,255,255,0.18);}' +
+                    '.allow{background:#3b82f6;color:#fff;}' +
+                    '.allow:hover{background:#2563eb;}';
+
+                const card = doc.createElement('div');
+                card.className = 'card';
+                card.setAttribute('role', 'dialog');
+                card.setAttribute('aria-label', '미번역 공지사항 자동 제보 동의');
+
+                const titleEl = doc.createElement('div');
+                titleEl.className = 'title';
+                titleEl.textContent = '미번역 공지사항 자동 제보';
+
+                const descEl = doc.createElement('div');
+                descEl.className = 'desc';
+                descEl.appendChild(doc.createTextNode('신규 일본어 공지사항이 발견되면 자동 번역을 위해 '));
+                const strongEl = doc.createElement('strong');
+                strongEl.textContent = '공개된 공지사항 원문';
+                descEl.appendChild(strongEl);
+                descEl.appendChild(doc.createTextNode('을 번역 서버로 전송할 수 있습니다. 계정·로그인·대국 기록 등 개인정보는 수집하지 않습니다. ('));
+                const privacyLink = doc.createElement('a');
+                privacyLink.href = PRIVACY_POLICY_URL;
+                privacyLink.target = '_blank';
+                privacyLink.rel = 'noopener noreferrer';
+                privacyLink.textContent = '개인정보처리방침';
+                descEl.appendChild(privacyLink);
+                descEl.appendChild(doc.createTextNode(')'));
+
+                const subEl = doc.createElement('div');
+                subEl.className = 'sub';
+                subEl.textContent = isExtension
+                    ? '확장 프로그램 설정에서 언제든 변경할 수 있습니다.'
+                    : '브라우저 저장소에 선택이 기록되며 언제든 변경할 수 있습니다.';
+
+                const actionsEl = doc.createElement('div');
+                actionsEl.className = 'actions';
+                const denyBtn = doc.createElement('button');
+                denyBtn.type = 'button';
+                denyBtn.className = 'deny';
+                denyBtn.textContent = '거부';
+                denyBtn.addEventListener('click', () => persistConsent(false));
+
+                const allowBtn = doc.createElement('button');
+                allowBtn.type = 'button';
+                allowBtn.className = 'allow';
+                allowBtn.textContent = '허용';
+                allowBtn.addEventListener('click', () => persistConsent(true));
+
+                actionsEl.appendChild(denyBtn);
+                actionsEl.appendChild(allowBtn);
+                card.appendChild(titleEl);
+                card.appendChild(descEl);
+                card.appendChild(subEl);
+                card.appendChild(actionsEl);
+                shadow.appendChild(styleEl);
+                shadow.appendChild(card);
+
+                target.appendChild(host);
+                bannerHost = host;
+            };
+
+            if (rootWin.document.readyState === 'loading' && typeof rootWin.document.addEventListener === 'function') {
+                clearDomReadyHandler();
+                domReadyHandler = mount;
+                rootWin.document.addEventListener('DOMContentLoaded', domReadyHandler, { once: true });
+            } else {
+                mount();
+            }
+        }
+
+        function applyConsentState(value) {
+            consent = typeof value === 'boolean' ? value : null;
+            initialized = true;
+            if (consent === null) {
+                showBanner();
+            } else {
+                removeBanner();
+            }
+            notifyStateChange();
+        }
+
+        function handleConsentMessage(event) {
+            if (event.source !== rootWin || !event.data || event.data.type !== CONSENT_MSG_STATE) return;
+            applyConsentState(event.data.value);
+        }
+
+        function attach() {
+            if (attached) return;
+            attached = true;
+
+            if (isExtension) {
+                if (rootWin && typeof rootWin.addEventListener === 'function') {
+                    rootWin.addEventListener('message', handleConsentMessage);
+                    try {
+                        rootWin.postMessage({ type: CONSENT_MSG_GET }, rootWin.location.origin);
+                    } catch (e) {}
+                    initTimer = setTimeout(() => {
+                        initTimer = null;
+                        if (!initialized && attached) applyConsentState(null);
+                    }, 400);
+                }
+            } else {
+                let stored = null;
+                try {
+                    const raw = rootWin && rootWin.localStorage ? rootWin.localStorage.getItem(CONSENT_STORAGE_KEY) : null;
+                    if (raw === 'true') stored = true;
+                    else if (raw === 'false') stored = false;
+                } catch (e) {}
+                applyConsentState(stored);
+            }
+        }
+
+        function detach() {
+            if (!attached) return;
+            attached = false;
+            if (initTimer !== null) {
+                clearTimeout(initTimer);
+                initTimer = null;
+            }
+            if (isExtension && rootWin && typeof rootWin.removeEventListener === 'function') {
+                rootWin.removeEventListener('message', handleConsentMessage);
+            }
+            removeBanner();
+        }
+
+        return {
+            getConsent,
+            applyConsentState,
+            persistConsent,
+            showBanner,
+            removeBanner,
+            attach,
+            detach
+        };
+    }
+
     // --- src/runtime/notice-bridge.js ---
     const NOTICE_BRIDGE_PREFIX = 'https://__majsoul_notice__.local/';
     const NOTICE_REPORTED_KEY = 'majsoul_kr_reported_notices';
 
-    function createNoticeBridge({ rootWin, state, dataBase, getOriginalFetch, getNotices }) {
+    function createNoticeBridge({ rootWin, state, dataBase, getOriginalFetch, getNotices, consent }) {
+        function getStorage() {
+            if (rootWin && rootWin.localStorage) return rootWin.localStorage;
+            return typeof localStorage !== 'undefined' ? localStorage : null;
+        }
+
         const reportedNoticeHashes = (() => {
             try {
-                const saved = JSON.parse(localStorage.getItem(NOTICE_REPORTED_KEY) || '[]');
+                const storage = getStorage();
+                const saved = JSON.parse((storage && storage.getItem(NOTICE_REPORTED_KEY)) || '[]');
                 return new Set(Array.isArray(saved) ? saved : []);
             } catch (e) {
                 return new Set();
             }
         })();
 
+        const queuedNoticeHashes = new Set();
+        const pendingNoticeReports = [];
+
         function markNoticeReported(hash) {
             reportedNoticeHashes.add(hash);
             try {
-                localStorage.setItem(NOTICE_REPORTED_KEY, JSON.stringify([...reportedNoticeHashes].slice(-200)));
+                const storage = getStorage();
+                if (storage) {
+                    storage.setItem(NOTICE_REPORTED_KEY, JSON.stringify([...reportedNoticeHashes].slice(-200)));
+                }
             } catch (e) {
                 console.debug(TAG, 'Could not persist reported notice hash:', e);
             }
@@ -1269,24 +1501,54 @@
             return remote && typeof remote.noticeReportUrl === 'string' ? remote.noticeReportUrl.trim() : '';
         }
 
+        function sendNoticeReport(item) {
+            if (!item || !item.hash || reportedNoticeHashes.has(item.hash)) return;
+            markNoticeReported(item.hash);
+            resolveNoticeReportUrl().then((reportUrl) => {
+                if (reportUrl && /^https:\/\//i.test(reportUrl)) {
+                    getOriginalFetch()(reportUrl, {
+                        method: 'POST',
+                        headers: { 'content-type': 'application/json' },
+                        body: JSON.stringify({ title: item.title, content: item.content || '' })
+                    }).catch((e) => console.debug(TAG, 'Notice report POST failed:', e));
+                }
+            }).catch((e) => console.debug(TAG, 'Failed to resolve noticeReportUrl:', e));
+        }
+
+        function onConsentChange(nextConsent) {
+            if (nextConsent === true) {
+                while (pendingNoticeReports.length > 0) {
+                    const item = pendingNoticeReports.shift();
+                    queuedNoticeHashes.delete(item.hash);
+                    sendNoticeReport(item);
+                }
+            } else if (nextConsent === false) {
+                pendingNoticeReports.length = 0;
+                queuedNoticeHashes.clear();
+            }
+        }
+
         function captureMissingNoticeUrl(url) {
             try {
                 const raw = new URL(url).searchParams.get('d');
                 if (!raw) return;
                 const item = JSON.parse(raw);
                 if (!item || !item.hash || !item.title || reportedNoticeHashes.has(item.hash)) return;
-                markNoticeReported(item.hash);
-                console.log(TAG, `Captured untranslated notice [${item.hash}]:`, item.title);
 
-                resolveNoticeReportUrl().then((reportUrl) => {
-                    if (reportUrl && /^https:\/\//i.test(reportUrl)) {
-                        getOriginalFetch()(reportUrl, {
-                            method: 'POST',
-                            headers: { 'content-type': 'application/json' },
-                            body: JSON.stringify({ title: item.title, content: item.content || '' })
-                        }).catch((e) => console.debug(TAG, 'Notice report POST failed:', e));
+                const currentConsent = consent && typeof consent.getConsent === 'function' ? consent.getConsent() : null;
+                if (currentConsent === true) {
+                    console.log(TAG, `Captured untranslated notice [${item.hash}]:`, item.title);
+                    sendNoticeReport(item);
+                } else if (currentConsent === null) {
+                    if (!queuedNoticeHashes.has(item.hash)) {
+                        queuedNoticeHashes.add(item.hash);
+                        pendingNoticeReports.push(item);
+                        console.log(TAG, `Queued untranslated notice pending consent [${item.hash}]:`, item.title);
                     }
-                }).catch((e) => console.debug(TAG, 'Failed to resolve noticeReportUrl:', e));
+                    if (consent && typeof consent.showBanner === 'function') {
+                        consent.showBanner();
+                    }
+                }
             } catch (e) {
                 console.debug(TAG, 'Failed to parse notice bridge payload:', e);
             }
@@ -1319,7 +1581,7 @@
             return new Response(new Uint8Array(0), { status: 200, statusText: 'OK' });
         }
 
-        return { handleNoticeBridgeResponse, captureMissingNoticeUrl };
+        return { handleNoticeBridgeResponse, captureMissingNoticeUrl, onConsentChange };
     }
 
     // --- src/runtime/intercept.js ---
@@ -1364,7 +1626,7 @@
         return slash !== -1 ? clean.slice(slash + 1) : null;
     }
 
-    function createInterceptor({ rootWin, state, stats, dataBase }) {
+    function createInterceptor({ rootWin, state, stats, dataBase, consent }) {
         const charactersDataBase = dataBase + 'characters/';
         const uiDataBase = dataBase + 'ui/';
         const noticesDataBase = dataBase + 'notices/';
@@ -1591,7 +1853,8 @@
             state,
             dataBase,
             getOriginalFetch: () => originalFetch,
-            getNotices
+            getNotices,
+            consent
         });
 
         async function maybePatchBundle(url, bundleName) {
@@ -1827,7 +2090,7 @@
             isAttached = false;
         }
 
-        return { attach, detach, parseBundleInfoSO, fetchCachedFontBundle };
+        return { attach, detach, parseBundleInfoSO, fetchCachedFontBundle, noticeBridge };
     }
 
     // --- src/index.js ---
@@ -1842,38 +2105,61 @@
         return 0;
     }
 
-    function bootstrap(version = '4.0.18.2') {
-        const rootWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+    function shouldTakeOver(nextVersion, nextSource, previousRuntime) {
+        if (!previousRuntime) return true;
+        const versionDiff = compareVersions(nextVersion, previousRuntime.version);
+        if (versionDiff > 0) return true;
+        if (versionDiff < 0) return false;
+        return nextSource === 'extension' && previousRuntime.source !== 'extension';
+    }
+
+    function bootstrap(version = '4.0.18.4', source = 'userscript', rootWinOverride) {
+        const rootWin = rootWinOverride || (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window);
 
         const previousRuntime = rootWin.__krPatchRuntime;
         if (previousRuntime) {
-            const versionDiff = compareVersions(version, previousRuntime.version);
-            if (versionDiff <= 0) {
-                console.log(TAG, `Skipped (v${version}) — already active (v${previousRuntime.version})`);
+            if (!shouldTakeOver(version, source, previousRuntime)) {
+                console.log(TAG, `Skipped (v${version}, ${source}) — already active (v${previousRuntime.version}, ${previousRuntime.source})`);
                 return null;
             }
             if (typeof previousRuntime.detach === 'function') {
                 previousRuntime.detach();
             }
-            console.log(TAG, `Taking over from v${previousRuntime.version} → v${version}`);
+            console.log(TAG, `Taking over from v${previousRuntime.version} (${previousRuntime.source}) → v${version} (${source})`);
         }
 
-        const stats = createStats(version);
+        const stats = createStats(version, source);
         const state = createState();
         const dataBase = resolveDataBase(rootWin);
-        const interceptor = createInterceptor({ rootWin, state, stats, dataBase });
+
+        let noticeBridge = null;
+        const consent = createConsentController({
+            rootWin,
+            isExtension: source === 'extension',
+            onStateChange: (value) => {
+                if (noticeBridge) noticeBridge.onConsentChange(value);
+            }
+        });
+        const interceptor = createInterceptor({ rootWin, state, stats, dataBase, consent });
+        noticeBridge = interceptor.noticeBridge;
 
         const runtime = {
-            source: 'userscript',
+            source,
             version,
-            attach: () => interceptor.attach(runtime),
-            detach: () => interceptor.detach(runtime)
+            attach: () => {
+                interceptor.attach(runtime);
+                consent.attach();
+            },
+            detach: () => {
+                consent.detach();
+                interceptor.detach(runtime);
+            }
         };
 
         runtime.attach();
-        console.log(TAG, `Initialized v${stats.version} (userscript)`);
-        return { state, stats, runtime };
+        console.log(TAG, `Initialized v${stats.version} (${source})`);
+        return { state, stats, runtime, consent };
     }
 
-    bootstrap("4.0.18.2");
+    bootstrap("4.0.18.4", 'userscript');
 })();
