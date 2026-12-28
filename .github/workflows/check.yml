@@ -20,8 +20,14 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-      - name: Build and verify dist is up to date
+      - name: Build, package, and verify dist is up to date
         run: |
-          npm run build
+          npm run package
           node --check dist/mahjongsoul-jp-to-kr-v4.user.js
+          node --check dist/extension/chromium/patch.js
+          node --check dist/extension/chromium/bridge.js
+          node --check dist/extension/chromium/popup.js
+          node --check dist/extension/firefox/patch.js
+          node --check dist/extension/firefox/bridge.js
+          node --check dist/extension/firefox/popup.js
           git diff --exit-code dist/

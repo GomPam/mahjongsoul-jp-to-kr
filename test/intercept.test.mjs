@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { completeSyntheticXhr, createInterceptor } from '../src/runtime/intercept.js';
 import { createState, createStats } from '../src/runtime/state.js';
-import { compareVersions } from '../src/index.js';
+import { compareVersions, shouldTakeOver, bootstrap } from '../src/index.js';
 
 class MockXhr extends EventTarget {
     constructor() {
@@ -65,4 +65,37 @@ test('compareVersions compares dotted semver-like strings accurately', () => {
     assert.equal(compareVersions('4.0.18.1', '4.0.18.1'), 0);
     assert.ok(compareVersions('4.0.19', '4.0.18.1') > 0);
     assert.ok(compareVersions('4.0.18', '4.0.18.1') < 0);
+});
+
+test('shouldTakeOver prefers newer version and prefers extension on equal version', () => {
+    assert.equal(shouldTakeOver('4.0.18.4', 'userscript', null), true);
+    assert.equal(shouldTakeOver('4.0.18.4', 'userscript', { version: '4.0.18.3', source: 'extension' }), true);
+    assert.equal(shouldTakeOver('4.0.18.3', 'extension', { version: '4.0.18.4', source: 'userscript' }), false);
+    assert.equal(shouldTakeOver('4.0.18.4', 'extension', { version: '4.0.18.4', source: 'userscript' }), true);
+    assert.equal(shouldTakeOver('4.0.18.4', 'userscript', { version: '4.0.18.4', source: 'extension' }), false);
+    assert.equal(shouldTakeOver('4.0.18.4', 'extension', { version: '4.0.18.4', source: 'extension' }), false);
+});
+
+test('bootstrap hands off cleanly from userscript to extension at equal version', () => {
+    const mockWin = {
+        fetch: async () => new Response(''),
+        location: { origin: 'https://game.mahjongsoul.com' },
+        addEventListener() {},
+        removeEventListener() {},
+        postMessage() {}
+    };
+
+    const us = bootstrap('4.0.18.4', 'userscript', mockWin);
+    assert.ok(us);
+    assert.equal(mockWin.__krPatchStats.source, 'userscript');
+
+    const ext = bootstrap('4.0.18.4', 'extension', mockWin);
+    assert.ok(ext);
+    assert.equal(mockWin.__krPatchStats.source, 'extension');
+
+    const skipped = bootstrap('4.0.18.4', 'userscript', mockWin);
+    assert.equal(skipped, null);
+    assert.equal(mockWin.__krPatchStats.source, 'extension');
+
+    ext.runtime.detach();
 });
