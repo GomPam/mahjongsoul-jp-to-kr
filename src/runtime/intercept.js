@@ -47,7 +47,7 @@ export function getBundleNameFromUrl(urlStr) {
     return slash !== -1 ? clean.slice(slash + 1) : null;
 }
 
-export function createInterceptor({ rootWin, state, stats, dataBase }) {
+export function createInterceptor({ rootWin, state, stats, dataBase, consent }) {
     const charactersDataBase = dataBase + 'characters/';
     const uiDataBase = dataBase + 'ui/';
     const noticesDataBase = dataBase + 'notices/';
@@ -274,7 +274,8 @@ export function createInterceptor({ rootWin, state, stats, dataBase }) {
         state,
         dataBase,
         getOriginalFetch: () => originalFetch,
-        getNotices
+        getNotices,
+        consent
     });
 
     async function maybePatchBundle(url, bundleName) {
@@ -510,5 +511,5 @@ export function createInterceptor({ rootWin, state, stats, dataBase }) {
         isAttached = false;
     }
 
-    return { attach, detach, parseBundleInfoSO, fetchCachedFontBundle };
+    return { attach, detach, parseBundleInfoSO, fetchCachedFontBundle, noticeBridge };
 }

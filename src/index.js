@@ -1,5 +1,6 @@
 import { TAG } from './shared/binary.js';
 import { resolveDataBase, createStats, createState } from './runtime/state.js';
+import { createConsentController } from './runtime/consent.js';
 import { createInterceptor } from './runtime/intercept.js';
 
 export function compareVersions(a, b) {
@@ -13,35 +14,58 @@ export function compareVersions(a, b) {
     return 0;
 }
 
-export function bootstrap(version = '__VERSION__') {
-    const rootWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+export function shouldTakeOver(nextVersion, nextSource, previousRuntime) {
+    if (!previousRuntime) return true;
+    const versionDiff = compareVersions(nextVersion, previousRuntime.version);
+    if (versionDiff > 0) return true;
+    if (versionDiff < 0) return false;
+    return nextSource === 'extension' && previousRuntime.source !== 'extension';
+}
+
+export function bootstrap(version = '__VERSION__', source = 'userscript', rootWinOverride) {
+    const rootWin = rootWinOverride || (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window);
 
     const previousRuntime = rootWin.__krPatchRuntime;
     if (previousRuntime) {
-        const versionDiff = compareVersions(version, previousRuntime.version);
-        if (versionDiff <= 0) {
-            console.log(TAG, `Skipped (v${version}) — already active (v${previousRuntime.version})`);
+        if (!shouldTakeOver(version, source, previousRuntime)) {
+            console.log(TAG, `Skipped (v${version}, ${source}) — already active (v${previousRuntime.version}, ${previousRuntime.source})`);
             return null;
         }
         if (typeof previousRuntime.detach === 'function') {
             previousRuntime.detach();
         }
-        console.log(TAG, `Taking over from v${previousRuntime.version} → v${version}`);
+        console.log(TAG, `Taking over from v${previousRuntime.version} (${previousRuntime.source}) → v${version} (${source})`);
     }
 
-    const stats = createStats(version);
+    const stats = createStats(version, source);
     const state = createState();
     const dataBase = resolveDataBase(rootWin);
-    const interceptor = createInterceptor({ rootWin, state, stats, dataBase });
+
+    let noticeBridge = null;
+    const consent = createConsentController({
+        rootWin,
+        isExtension: source === 'extension',
+        onStateChange: (value) => {
+            if (noticeBridge) noticeBridge.onConsentChange(value);
+        }
+    });
+    const interceptor = createInterceptor({ rootWin, state, stats, dataBase, consent });
+    noticeBridge = interceptor.noticeBridge;
 
     const runtime = {
-        source: 'userscript',
+        source,
         version,
-        attach: () => interceptor.attach(runtime),
-        detach: () => interceptor.detach(runtime)
+        attach: () => {
+            interceptor.attach(runtime);
+            consent.attach();
+        },
+        detach: () => {
+            consent.detach();
+            interceptor.detach(runtime);
+        }
     };
 
     runtime.attach();
-    console.log(TAG, `Initialized v${stats.version} (userscript)`);
-    return { state, stats, runtime };
+    console.log(TAG, `Initialized v${stats.version} (${source})`);
+    return { state, stats, runtime, consent };
 }

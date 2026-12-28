@@ -32,10 +32,10 @@ export function resolveDataBase(rootWin) {
     return DEFAULT_DATA_BASE;
 }
 
-export function createStats(version) {
+export function createStats(version, source = 'userscript') {
     return {
         version,
-        source: 'userscript',
+        source,
         fontsPatched: 0,
         langDocsPatched: 0,
         visualsPatched: 0,
