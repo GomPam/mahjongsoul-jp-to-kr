@@ -9,17 +9,17 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { unpackUnityFS } from '../src/unity/unityfs.js';
+import { decodeBundleInfoSO } from '../src/unity/bundle-info.js';
+import { xorLuaBytes } from '../src/patchers/lua.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const CORE_PATH = path.join(ROOT, 'src', 'userscript.core.js');
 const GLOSSARY_PATH = path.join(ROOT, 'data', 'glossary.json');
 const CHARS_DIR = path.join(ROOT, 'data', 'characters');
 
 const CDN_BASE = 'https://appstatic.mahjongsoul.com/v4/jp/resources/ab/WebGL/DXT/';
-const LUA_XOR_KEY = new TextEncoder().encode('wrelupqezdfrqdsd');
 
 const ITEM_WHITELIST_RE = /立直演出|和了演出|立直棒|雀卓|フレーム|背景|スタンプ|の巻物|の福袋|の彼方/;
 
@@ -47,61 +47,6 @@ const EXTRA_OVERRIDE_FILES = {
     item_definition_skin_name: 'item_definition_skin_name_kr.json'
 };
 
-function loadCoreHelpers() {
-    const code = fs.readFileSync(CORE_PATH, 'utf8');
-    const mod = { exports: {} };
-    vm.runInNewContext(code, {
-        window: { fetch: () => {} },
-        module: mod,
-        exports: mod.exports,
-        console: { log() {}, warn() {}, error() {} },
-        TextEncoder,
-        TextDecoder,
-        URL,
-        Response,
-        Headers,
-        Uint8Array,
-        DataView,
-        ArrayBuffer,
-        Map,
-        Set,
-        Proxy,
-        Promise,
-        setTimeout
-    });
-    return mod.exports;
-}
-
-function decodeBundleInfoSO(core, buf) {
-    const parsed = core.unpackUnityFS(new Uint8Array(buf));
-    const raw = parsed.payload;
-    const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
-    const dec = new TextDecoder();
-    const marker = Buffer.from('shaders_', 'utf8');
-    const idx = Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength).indexOf(marker);
-    if (idx < 8) throw new Error('Could not locate bundle list in BundleInfoSO');
-
-    let p = idx - 8;
-    const bundleCount = dv.getUint32(p, true); p += 4;
-    const bundles = new Array(bundleCount);
-    for (let i = 0; i < bundleCount; i++) {
-        const len = dv.getUint32(p, true); p += 4;
-        bundles[i] = dec.decode(raw.subarray(p, p + len));
-        p += ((len + 3) & ~3) + 4;
-    }
-
-    const assetCount = dv.getUint32(p, true); p += 4;
-    const assets = new Array(assetCount);
-    for (let i = 0; i < assetCount; i++) {
-        const len = dv.getUint32(p, true); p += 4;
-        const assetPath = dec.decode(raw.subarray(p, p + len));
-        p += (len + 3) & ~3;
-        const bidx = dv.getUint32(p, true); p += 4;
-        assets[i] = [assetPath, bidx];
-    }
-    return { bundles, assets };
-}
-
 function readLuaStringArray(sfBuf, assetName) {
     const lenBuf = Buffer.alloc(4);
     lenBuf.writeUInt32LE(assetName.length, 0);
@@ -112,8 +57,7 @@ function readLuaStringArray(sfBuf, assetName) {
     const scriptOff = idx + 4 + ((assetName.length + 3) & ~3);
     const slen = sfBuf.readUInt32LE(scriptOff);
     const enc = sfBuf.subarray(scriptOff + 4, scriptOff + 4 + slen);
-    const out = new Uint8Array(slen);
-    for (let i = 0; i < slen; i++) out[i] = enc[i] ^ LUA_XOR_KEY[i & 15];
+    const out = xorLuaBytes(enc);
 
     const txt = new TextDecoder().decode(out);
     const m = txt.match(/local a=\{([\s\S]*?)\}/);
@@ -142,11 +86,9 @@ async function fetchBuffer(url) {
 }
 
 async function main() {
-    const core = loadCoreHelpers();
-
     console.log('1) Fetching latest BundleInfoSO...');
     const infoBuf = await fetchBuffer(CDN_BASE + 'bundle_info_so.majset');
-    const { bundles, assets } = decodeBundleInfoSO(core, infoBuf);
+    const { bundles, assets } = decodeBundleInfoSO(infoBuf);
 
     const targetAsset = 'LuaByte/Lua/Excels/Langs/item_definition_character_name_jp.lua.bytes';
     const found = assets.find(([p]) => p === targetAsset);
@@ -155,7 +97,7 @@ async function main() {
 
     console.log(`2) Fetching language bundle (${langBundleName})...`);
     const langBuf = await fetchBuffer(CDN_BASE + langBundleName);
-    const parsed = core.unpackUnityFS(langBuf);
+    const parsed = unpackUnityFS(langBuf);
     const sf = parsed.payload.subarray(parsed.nodes[0].offset, parsed.nodes[0].offset + parsed.nodes[0].size);
     const sfBuf = Buffer.from(sf.buffer, sf.byteOffset, sf.byteLength);
 
