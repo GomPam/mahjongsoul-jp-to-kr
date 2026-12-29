@@ -3,6 +3,8 @@ import { resolveDataBase, createStats, createState } from './runtime/state.js';
 import { createConsentController } from './runtime/consent.js';
 import { createInterceptor } from './runtime/intercept.js';
 
+export const PATCH_ENABLED_LOCAL_KEY = 'krPatch_enabled';
+
 export function compareVersions(a, b) {
     const partsA = String(a || '0').split('.').map(Number);
     const partsB = String(b || '0').split('.').map(Number);
@@ -22,8 +24,22 @@ export function shouldTakeOver(nextVersion, nextSource, previousRuntime) {
     return nextSource === 'extension' && previousRuntime.source !== 'extension';
 }
 
+export function isPatchEnabled(rootWin) {
+    try {
+        const raw = rootWin && rootWin.localStorage ? rootWin.localStorage.getItem(PATCH_ENABLED_LOCAL_KEY) : null;
+        return raw !== 'false';
+    } catch (e) {
+        return true;
+    }
+}
+
 export function bootstrap(version = '__VERSION__', source = 'userscript', rootWinOverride) {
     const rootWin = rootWinOverride || (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window);
+
+    if (source === 'extension' && !isPatchEnabled(rootWin)) {
+        console.log(TAG, `Disabled by user setting (v${version}, ${source})`);
+        return null;
+    }
 
     const previousRuntime = rootWin.__krPatchRuntime;
     if (previousRuntime) {
@@ -42,17 +58,24 @@ export function bootstrap(version = '__VERSION__', source = 'userscript', rootWi
     const dataBase = resolveDataBase(rootWin);
 
     let noticeBridge = null;
+    let runtime = null;
     const consent = createConsentController({
         rootWin,
         isExtension: source === 'extension',
         onStateChange: (value) => {
             if (noticeBridge) noticeBridge.onConsentChange(value);
+        },
+        onPatchEnabledChange: (enabled) => {
+            if (enabled === false && runtime) {
+                console.log(TAG, `Detaching runtime because patch was disabled (v${version}, ${source})`);
+                runtime.detach();
+            }
         }
     });
     const interceptor = createInterceptor({ rootWin, state, stats, dataBase, consent });
     noticeBridge = interceptor.noticeBridge;
 
-    const runtime = {
+    runtime = {
         source,
         version,
         attach: () => {

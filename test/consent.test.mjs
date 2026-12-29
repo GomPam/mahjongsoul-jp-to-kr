@@ -2,19 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     CONSENT_STORAGE_KEY,
-    CONSENT_MSG_GET,
-    CONSENT_MSG_SET,
-    CONSENT_MSG_STATE,
+    SETTINGS_MSG_GET,
+    SETTINGS_MSG_SET,
+    SETTINGS_MSG_STATE,
     createConsentController
 } from '../src/runtime/consent.js';
 import {
-    NOTICE_BRIDGE_PREFIX,
+    LOCAL_BRIDGE_PREFIX,
     NOTICE_REPORTED_KEY,
     createNoticeBridge
 } from '../src/runtime/notice-bridge.js';
 import { createState } from '../src/runtime/state.js';
-import { initConsentBridge } from '../src/extension/bridge.js';
-import { initConsentPopup } from '../src/extension/popup.js';
+import { PATCH_ENABLED_LOCAL_KEY } from '../src/extension/storage.js';
+import { initSettingsBridge } from '../src/extension/bridge.js';
+import { initSettingsPopup } from '../src/extension/popup.js';
 
 function createMockStorage(initial = {}) {
     const map = new Map(Object.entries(initial));
@@ -28,7 +29,7 @@ function createMockStorage(initial = {}) {
 
 function makeMissingNoticeUrl(hash, title, content = '本文テスト') {
     const payload = JSON.stringify({ hash, title, content });
-    return `${NOTICE_BRIDGE_PREFIX}?d=${encodeURIComponent(payload)}`;
+    return `${LOCAL_BRIDGE_PREFIX}notices/report?d=${encodeURIComponent(payload)}`;
 }
 
 function createNoticeTestHarness({ isExtension = false, initialLocalStorage = {} } = {}) {
@@ -89,7 +90,7 @@ test('notice reporting never sends while consent is unset, queues, and flushes o
     consent.attach();
     assert.equal(consent.getConsent(), null);
 
-    noticeBridge.captureMissingNoticeUrl(makeMissingNoticeUrl('aaaa1111', 'お知らせA'));
+    await noticeBridge.handleBridgeResponse(makeMissingNoticeUrl('aaaa1111', 'お知らせA'));
     await new Promise(r => setImmediate(r));
 
     assert.equal(posts.length, 0);
@@ -116,13 +117,11 @@ test('denying consent discards pending notices and does not pollute reported_not
     assert.equal(posts.length, 0);
     assert.equal(localStorage.getItem(NOTICE_REPORTED_KEY), null);
 
-    // Subsequent notice while opted out must not send or record
     noticeBridge.captureMissingNoticeUrl(makeMissingNoticeUrl('cccc3333', 'お知らせC'));
     await new Promise(r => setImmediate(r));
     assert.equal(posts.length, 0);
     assert.equal(localStorage.getItem(NOTICE_REPORTED_KEY), null);
 
-    // Later opting in still allows reporting a notice that was previously seen while denied
     consent.persistConsent(true);
     noticeBridge.captureMissingNoticeUrl(makeMissingNoticeUrl('cccc3333', 'お知らせC'));
     await new Promise(r => setImmediate(r));
@@ -149,43 +148,44 @@ test('revoking consent (true -> false) stops subsequent notice reports immediate
     consent.detach();
 });
 
-test('extension consent controller syncs via postMessage and cleans up on detach', async () => {
+test('extension consent controller syncs via SETTINGS_MSG and cleans up on detach', async () => {
     const { rootWin, posts, postedMessages, consent, noticeBridge } = createNoticeTestHarness({ isExtension: true });
     consent.attach();
 
     assert.deepEqual(postedMessages[0], {
-        data: { type: CONSENT_MSG_GET },
+        data: { type: SETTINGS_MSG_GET },
         origin: 'https://game.mahjongsoul.com'
     });
 
     noticeBridge.captureMissingNoticeUrl(makeMissingNoticeUrl('ffff6666', 'お知らせF'));
     assert.equal(posts.length, 0);
 
-    rootWin.dispatchMessage({ type: CONSENT_MSG_STATE, value: true });
+    rootWin.dispatchMessage({ type: SETTINGS_MSG_STATE, patchEnabled: true, noticeReportOptIn: true });
     await new Promise(r => setImmediate(r));
     assert.equal(consent.getConsent(), true);
     assert.equal(posts.length, 1);
 
     consent.persistConsent(false);
     assert.deepEqual(postedMessages[1], {
-        data: { type: CONSENT_MSG_SET, value: false },
+        data: { type: SETTINGS_MSG_SET, noticeReportOptIn: false },
         origin: 'https://game.mahjongsoul.com'
     });
 
     consent.detach();
-    rootWin.dispatchMessage({ type: CONSENT_MSG_STATE, value: true });
+    rootWin.dispatchMessage({ type: SETTINGS_MSG_STATE, patchEnabled: true, noticeReportOptIn: true });
     assert.equal(consent.getConsent(), false);
 });
 
-test('extension bridge and popup stay in sync via storage.sync', () => {
+test('extension settings bridge and popup sync patchEnabled and noticeReportOptIn via storage.sync', () => {
     const store = {};
     const changeListeners = new Set();
     const fakeExt = {
         runtime: {},
         storage: {
             sync: {
-                get(key, cb) {
-                    const res = { [key]: store[key] };
+                get(keys, cb) {
+                    const res = {};
+                    for (const k of Array.isArray(keys) ? keys : [keys]) res[k] = store[k];
                     cb(res);
                     return Promise.resolve(res);
                 },
@@ -207,50 +207,97 @@ test('extension bridge and popup stay in sync via storage.sync', () => {
 
     const posted = [];
     const winListeners = new Set();
+    const localStorage = createMockStorage();
     const mockWin = {
         location: { origin: 'https://game.mahjongsoul.com' },
+        localStorage,
         postMessage(data, origin) { posted.push({ data, origin }); },
         addEventListener(type, fn) { if (type === 'message') winListeners.add(fn); },
         removeEventListener(type, fn) { if (type === 'message') winListeners.delete(fn); }
     };
 
-    const toggleListeners = new Set();
-    const toggle = {
-        checked: false,
-        addEventListener(type, fn) { if (type === 'change') toggleListeners.add(fn); },
-        removeEventListener(type, fn) { if (type === 'change') toggleListeners.delete(fn); }
+    const makeToggle = (initial = false) => {
+        const listeners = new Set();
+        return {
+            checked: initial,
+            addEventListener(type, fn) { if (type === 'change') listeners.add(fn); },
+            removeEventListener(type, fn) { if (type === 'change') listeners.delete(fn); },
+            triggerChange() { for (const fn of listeners) fn(); }
+        };
     };
-    const statusText = { textContent: '' };
+    const makeEl = () => ({
+        textContent: '',
+        classes: new Set(),
+        classList: {
+            toggle(cls, force) {
+                if (force) this._owner.classes.add(cls);
+                else this._owner.classes.delete(cls);
+            },
+            _owner: null
+        }
+    });
+
+    const patchToggle = makeToggle(true);
+    const optInToggle = makeToggle(false);
+    const patchStatusText = makeEl();
+    patchStatusText.classList._owner = patchStatusText;
+    const optInCard = makeEl();
+    optInCard.classList._owner = optInCard;
+    const statusText = makeEl();
+    statusText.classList._owner = statusText;
+
     const mockDoc = {
         getElementById(id) {
-            if (id === 'optInToggle') return toggle;
+            if (id === 'patchEnabledToggle') return patchToggle;
+            if (id === 'patchStatusText') return patchStatusText;
+            if (id === 'optInCard') return optInCard;
+            if (id === 'optInToggle') return optInToggle;
             if (id === 'statusText') return statusText;
             return null;
         }
     };
 
-    const cleanupBridge = initConsentBridge(mockWin, { chrome: fakeExt });
-    const cleanupPopup = initConsentPopup(mockDoc, { chrome: fakeExt });
+    const cleanupBridge = initSettingsBridge(mockWin, { chrome: fakeExt });
+    const cleanupPopup = initSettingsPopup(mockDoc, { chrome: fakeExt });
 
-    // Initial state: unset (and readConsentFromStorage fires only once even when both callback and promise resolve)
+    // Initial state: patchEnabled=true, noticeReportOptIn=null
     assert.equal(posted.length, 1);
-    assert.deepEqual(posted[0].data, { type: CONSENT_MSG_STATE, value: null });
-    assert.equal(toggle.checked, false);
+    assert.deepEqual(posted[0].data, {
+        type: SETTINGS_MSG_STATE,
+        patchEnabled: true,
+        noticeReportOptIn: null
+    });
+    assert.equal(localStorage.getItem(PATCH_ENABLED_LOCAL_KEY), 'true');
+    assert.equal(patchToggle.checked, true);
+    assert.match(patchStatusText.textContent, /활성화됨/);
+    assert.equal(optInToggle.checked, false);
     assert.match(statusText.textContent, /미설정/);
 
-    // User toggles popup ON -> storage updates -> bridge broadcasts true
-    toggle.checked = true;
-    for (const fn of toggleListeners) fn();
+    // User toggles patch OFF in popup -> storage & localStorage mirror update, reload hint shown
+    patchToggle.checked = false;
+    patchToggle.triggerChange();
+    assert.equal(store.patchEnabled, false);
+    assert.equal(localStorage.getItem(PATCH_ENABLED_LOCAL_KEY), 'false');
+    assert.match(patchStatusText.textContent, /비활성화됨 \(새로고침 후 적용\)/);
+    assert.equal(optInCard.classes.has('muted'), true);
+    assert.deepEqual(posted[posted.length - 1].data, {
+        type: SETTINGS_MSG_STATE,
+        patchEnabled: false,
+        noticeReportOptIn: null
+    });
+
+    // User toggles opt-in ON in popup
+    optInToggle.checked = true;
+    optInToggle.triggerChange();
     assert.equal(store.noticeReportOptIn, true);
     assert.match(statusText.textContent, /허용됨/);
-    assert.deepEqual(posted[posted.length - 1].data, { type: CONSENT_MSG_STATE, value: true });
 
-    // Page sends CONSENT_MSG_SET false -> storage updates -> popup renders false
+    // Page sends SETTINGS_MSG_SET noticeReportOptIn=false -> popup updates
     for (const fn of winListeners) {
-        fn({ source: mockWin, data: { type: CONSENT_MSG_SET, value: false } });
+        fn({ source: mockWin, data: { type: SETTINGS_MSG_SET, noticeReportOptIn: false } });
     }
     assert.equal(store.noticeReportOptIn, false);
-    assert.equal(toggle.checked, false);
+    assert.equal(optInToggle.checked, false);
     assert.match(statusText.textContent, /거부됨/);
 
     cleanupBridge();

@@ -1,12 +1,12 @@
 import { TAG } from '../shared/binary.js';
 
 export const CONSENT_STORAGE_KEY = 'krPatch_noticeReportOptIn';
-export const CONSENT_MSG_GET = 'MAJSOUL_KR_CONSENT_GET';
-export const CONSENT_MSG_SET = 'MAJSOUL_KR_CONSENT_SET';
-export const CONSENT_MSG_STATE = 'MAJSOUL_KR_CONSENT_STATE';
+export const SETTINGS_MSG_GET = 'MAJSOUL_KR_SETTINGS_GET';
+export const SETTINGS_MSG_SET = 'MAJSOUL_KR_SETTINGS_SET';
+export const SETTINGS_MSG_STATE = 'MAJSOUL_KR_SETTINGS_STATE';
 export const PRIVACY_POLICY_URL = 'https://github.com/GomPam/mahjongsoul-jp-to-kr/blob/main/PRIVACY.md';
 
-export function createConsentController({ rootWin, isExtension = false, onStateChange } = {}) {
+export function createConsentController({ rootWin, isExtension = false, onStateChange, onPatchEnabledChange } = {}) {
     let consent = null; // null = unset, true = opt-in, false = opt-out
     let initialized = false;
     let attached = false;
@@ -46,7 +46,7 @@ export function createConsentController({ rootWin, isExtension = false, onStateC
 
         if (isExtension) {
             try {
-                rootWin.postMessage({ type: CONSENT_MSG_SET, value: consent }, rootWin.location.origin);
+                rootWin.postMessage({ type: SETTINGS_MSG_SET, noticeReportOptIn: consent }, rootWin.location.origin);
             } catch (e) {}
         } else {
             try {
@@ -164,9 +164,13 @@ export function createConsentController({ rootWin, isExtension = false, onStateC
         notifyStateChange();
     }
 
-    function handleConsentMessage(event) {
-        if (event.source !== rootWin || !event.data || event.data.type !== CONSENT_MSG_STATE) return;
-        applyConsentState(event.data.value);
+    function handleSettingsMessage(event) {
+        if (event.source !== rootWin || !event.data || event.data.type !== SETTINGS_MSG_STATE) return;
+        if (event.data.patchEnabled === false && typeof onPatchEnabledChange === 'function') {
+            onPatchEnabledChange(false);
+            return;
+        }
+        applyConsentState(event.data.noticeReportOptIn);
     }
 
     function attach() {
@@ -175,9 +179,9 @@ export function createConsentController({ rootWin, isExtension = false, onStateC
 
         if (isExtension) {
             if (rootWin && typeof rootWin.addEventListener === 'function') {
-                rootWin.addEventListener('message', handleConsentMessage);
+                rootWin.addEventListener('message', handleSettingsMessage);
                 try {
-                    rootWin.postMessage({ type: CONSENT_MSG_GET }, rootWin.location.origin);
+                    rootWin.postMessage({ type: SETTINGS_MSG_GET }, rootWin.location.origin);
                 } catch (e) {}
                 initTimer = setTimeout(() => {
                     initTimer = null;
@@ -203,7 +207,7 @@ export function createConsentController({ rootWin, isExtension = false, onStateC
             initTimer = null;
         }
         if (isExtension && rootWin && typeof rootWin.removeEventListener === 'function') {
-            rootWin.removeEventListener('message', handleConsentMessage);
+            rootWin.removeEventListener('message', handleSettingsMessage);
         }
         removeBanner();
     }

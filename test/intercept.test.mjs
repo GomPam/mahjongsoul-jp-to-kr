@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { completeSyntheticXhr, createInterceptor } from '../src/runtime/intercept.js';
 import { createState, createStats } from '../src/runtime/state.js';
-import { compareVersions, shouldTakeOver, bootstrap } from '../src/index.js';
+import { compareVersions, shouldTakeOver, bootstrap, PATCH_ENABLED_LOCAL_KEY } from '../src/index.js';
+import { SETTINGS_MSG_STATE } from '../src/runtime/consent.js';
 
 class MockXhr extends EventTarget {
     constructor() {
@@ -85,17 +86,47 @@ test('bootstrap hands off cleanly from userscript to extension at equal version'
         postMessage() {}
     };
 
-    const us = bootstrap('4.0.18.4', 'userscript', mockWin);
+    const us = bootstrap('4.0.18.5', 'userscript', mockWin);
     assert.ok(us);
     assert.equal(mockWin.__krPatchStats.source, 'userscript');
 
-    const ext = bootstrap('4.0.18.4', 'extension', mockWin);
+    const ext = bootstrap('4.0.18.5', 'extension', mockWin);
     assert.ok(ext);
     assert.equal(mockWin.__krPatchStats.source, 'extension');
 
-    const skipped = bootstrap('4.0.18.4', 'userscript', mockWin);
+    const skipped = bootstrap('4.0.18.5', 'userscript', mockWin);
     assert.equal(skipped, null);
     assert.equal(mockWin.__krPatchStats.source, 'extension');
 
     ext.runtime.detach();
+});
+
+test('bootstrap skips extension attach when disabled in localStorage and detaches on runtime disable', () => {
+    const disabledWin = {
+        fetch: async () => new Response(''),
+        location: { origin: 'https://game.mahjongsoul.com' },
+        localStorage: { getItem: (k) => (k === PATCH_ENABLED_LOCAL_KEY ? 'false' : null) },
+        addEventListener() {},
+        removeEventListener() {},
+        postMessage() {}
+    };
+    assert.equal(bootstrap('4.0.18.5', 'extension', disabledWin), null);
+    assert.equal(disabledWin.__krPatchRuntime, undefined);
+
+    const listeners = new Set();
+    const activeWin = {
+        fetch: async () => new Response(''),
+        location: { origin: 'https://game.mahjongsoul.com' },
+        addEventListener(type, fn) { if (type === 'message') listeners.add(fn); },
+        removeEventListener(type, fn) { if (type === 'message') listeners.delete(fn); },
+        postMessage() {}
+    };
+    const ext = bootstrap('4.0.18.5', 'extension', activeWin);
+    assert.ok(ext);
+    assert.ok(activeWin.__krPatchRuntime);
+
+    for (const fn of listeners) {
+        fn({ source: activeWin, data: { type: SETTINGS_MSG_STATE, patchEnabled: false, noticeReportOptIn: null } });
+    }
+    assert.equal(activeWin.__krPatchRuntime, undefined);
 });

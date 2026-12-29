@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MahjongSoul_JP_to_KR
 // @namespace    mahjongsoul-jp-to-kr-v4
-// @version      4.0.18.4
+// @version      4.0.18.5
 // @description  작혼 일본 서버 한글 패치
 // @author       GomPam
 // @license      MIT
@@ -473,7 +473,7 @@
     }
 
     // --- src/lua/hooks (inlined from src/lua/*.lua) ---
-    const NOTICE_HOOK_LUA = "\ndo\n    local _krN, _krC, _krM, _krL, _krF = {}, {}, false, false, false\n    local _krB = \"https://__majsoul_notice__.local/\"\n    local _krH = '0123456789abcdef'\n\n    local function _h(s)\n        local v = 0\n        for i = 1, #s do\n            v = (v * 131 + string.byte(s, i)) % 4294967296\n        end\n        local o = ''\n        for _ = 1, 8 do\n            local d = v % 16\n            o = string.sub(_krH, d + 1, d + 1) .. o\n            v = math.floor(v / 16)\n        end\n        return o\n    end\n\n    local function _enc(s)\n        return (string.gsub(s, '[^%w%-_%.~]', function(c)\n            return string.format('%%%02X', string.byte(c))\n        end))\n    end\n\n    local function _rr()\n        pcall(function()\n            if UI_Notice.Inst and UI_Notice.noticeList then\n                for _, it in ipairs(UI_Notice.noticeList) do\n                    if it and it.transform and it.transform.gameObject.activeSelf then\n                        UI_Notice.Inst:RenderLeft(it)\n                    end\n                end\n                if UI_Notice.Inst.curNoticeIndex and UI_Notice.Inst.curNoticeIndex > 0 then\n                    UI_Notice.Inst:RenderRight(UI_Notice.Inst.curNoticeIndex)\n                end\n            end\n        end)\n    end\n\n    local function _sync()\n        if _krF or (_krL and not _krM) or not LuaTools or not LuaTools.AsyncHttpsGet then return end\n        _krF = true\n        local u = _krB .. (_krL and 'notices?refresh=1' or 'notices')\n        local ok = pcall(function()\n            LuaTools.AsyncHttpsGet(u, function(body, err)\n                _krF = false\n                if err == nil and body then\n                    local ok2, m = pcall(function() return require('cjson').decode(body) end)\n                    if ok2 and type(m) == 'table' then\n                        _krN, _krC, _krL, _krM = m, {}, true, false\n                        _rr()\n                    end\n                end\n            end)\n        end)\n        if not ok then _krF = false end\n    end\n\n    local function _get(B)\n        if not B then return nil end\n        local c = _krC[B]\n        if c ~= nil then return c or nil end\n        local k = _h((B.title or '') .. '\\n' .. (B.content or ''))\n        local tr = _krN[k] or false\n        if _krL then\n            _krC[B] = tr\n            if not tr then\n                _krM = true\n                if LuaTools and LuaTools.AsyncHttpsGetSprite then\n                    pcall(function()\n                        local j = require('cjson').encode({ hash = k, title = B.title or '', content = B.content or '' })\n                        LuaTools.AsyncHttpsGetSprite(_krB .. 'report?d=' .. _enc(j), function() end)\n                    end)\n                end\n            end\n        end\n        return tr or nil\n    end\n\n    local _os = UI_Notice.OnShow\n    UI_Notice.OnShow = function(self, g)\n        _sync()\n        return _os(self, g)\n    end\n\n    local _ol = UI_Notice.RenderLeft\n    UI_Notice.RenderLeft = function(self, r)\n        local res = _ol(self, r)\n        pcall(function()\n            if r and UI_Notice.announcements then\n                local tr = _get(UI_Notice.announcements[r.index])\n                if tr and r.title then r.title.text = tr.t end\n            end\n        end)\n        return res\n    end\n\n    local _or = UI_Notice.RenderRight\n    UI_Notice.RenderRight = function(self, A)\n        local l = UI_Notice.announcements\n        local o = l and l[A]\n        local tr = o and _get(o)\n        if tr then\n            l[A] = setmetatable({ title = tr.t, content = tr.c }, { __index = o })\n            local ok, res = pcall(_or, self, A)\n            l[A] = o\n            if ok then return res end\n        end\n        return _or(self, A)\n    end\nend\n";
+    const NOTICE_HOOK_LUA = "\ndo\n    local _krN, _krC, _krM, _krL, _krF = {}, {}, false, false, false\n    local _krB = \"https://__majsoul_kr__.local/\"\n    local _krH = '0123456789abcdef'\n\n    local function _h(s)\n        local v = 0\n        for i = 1, #s do\n            v = (v * 131 + string.byte(s, i)) % 4294967296\n        end\n        local o = ''\n        for _ = 1, 8 do\n            local d = v % 16\n            o = string.sub(_krH, d + 1, d + 1) .. o\n            v = math.floor(v / 16)\n        end\n        return o\n    end\n\n    local function _enc(s)\n        return (string.gsub(s, '[^%w%-_%.~]', function(c)\n            return string.format('%%%02X', string.byte(c))\n        end))\n    end\n\n    local function _rr()\n        pcall(function()\n            if UI_Notice.Inst and UI_Notice.noticeList then\n                for _, it in ipairs(UI_Notice.noticeList) do\n                    if it and it.transform and it.transform.gameObject.activeSelf then\n                        UI_Notice.Inst:RenderLeft(it)\n                    end\n                end\n                if UI_Notice.Inst.curNoticeIndex and UI_Notice.Inst.curNoticeIndex > 0 then\n                    UI_Notice.Inst:RenderRight(UI_Notice.Inst.curNoticeIndex)\n                end\n            end\n        end)\n    end\n\n    local function _sync()\n        if _krF or (_krL and not _krM) or not LuaTools or not LuaTools.AsyncHttpsGet then return end\n        _krF = true\n        local u = _krB .. (_krL and 'notices?refresh=1' or 'notices')\n        local ok = pcall(function()\n            LuaTools.AsyncHttpsGet(u, function(body, err)\n                _krF = false\n                if err == nil and body then\n                    local ok2, m = pcall(function() return require('cjson').decode(body) end)\n                    if ok2 and type(m) == 'table' then\n                        _krN, _krC, _krL, _krM = m, {}, true, false\n                        _rr()\n                    end\n                end\n            end)\n        end)\n        if not ok then _krF = false end\n    end\n\n    local function _get(B)\n        if not B then return nil end\n        local c = _krC[B]\n        if c ~= nil then return c or nil end\n        local k = _h((B.title or '') .. '\\n' .. (B.content or ''))\n        local tr = _krN[k] or false\n        if _krL then\n            _krC[B] = tr\n            if not tr then\n                _krM = true\n                if LuaTools and LuaTools.AsyncHttpsGetSprite then\n                    pcall(function()\n                        local j = require('cjson').encode({ hash = k, title = B.title or '', content = B.content or '' })\n                        LuaTools.AsyncHttpsGetSprite(_krB .. 'notices/report?d=' .. _enc(j), function() end)\n                    end)\n                end\n            end\n        end\n        return tr or nil\n    end\n\n    local _os = UI_Notice.OnShow\n    UI_Notice.OnShow = function(self, g)\n        _sync()\n        return _os(self, g)\n    end\n\n    local _ol = UI_Notice.RenderLeft\n    UI_Notice.RenderLeft = function(self, r)\n        local res = _ol(self, r)\n        pcall(function()\n            if r and UI_Notice.announcements then\n                local tr = _get(UI_Notice.announcements[r.index])\n                if tr and r.title then r.title.text = tr.t end\n            end\n        end)\n        return res\n    end\n\n    local _or = UI_Notice.RenderRight\n    UI_Notice.RenderRight = function(self, A)\n        local l = UI_Notice.announcements\n        local o = l and l[A]\n        local tr = o and _get(o)\n        if tr then\n            l[A] = setmetatable({ title = tr.t, content = tr.c }, { __index = o })\n            local ok, res = pcall(_or, self, A)\n            l[A] = o\n            if ok then return res end\n        end\n        return _or(self, A)\n    end\nend\n";
     const TOOLS_HOOK_LUA = "\ndo\n    if Tools and Tools.originFontLocalizationMap and Tools.originFontLocalizationMap[\"HYWenHei-75W\"] then\n        Tools.originFontLocalizationMap[\"HYWenHei-75W\"].jp = \"jp/jp_jiye.ttf\"\n    end\n\n    local _origFontOfLoc = Tools and Tools.FontOfLocalization\n    if _origFontOfLoc then\n        Tools.FontOfLocalization = function(et, eu)\n            if eu and (LangMgr.prefer_language == ELangStr.Kr or LangMgr.prefer_language == ELangStr.Jp) then\n                return \"jp/jp_gothic.ttf\"\n            end\n            return _origFontOfLoc(et, eu)\n        end\n    end\n\n    if Tools and Tools.FitFont_NotoSansKR then\n        Tools.FitFont_NotoSansKR = function(gm)\n            if gm and (LangMgr.prefer_language == 'kr' or LangMgr.prefer_language == 'jp') then\n                local f = LuaTools.LoadFont('jp/jp_gothic.ttf')\n                if f then gm.font = f end\n            end\n        end\n    end\nend\n";
 
     // --- src/patchers/container.js ---
@@ -1226,12 +1226,12 @@
 
     // --- src/runtime/consent.js ---
     const CONSENT_STORAGE_KEY = 'krPatch_noticeReportOptIn';
-    const CONSENT_MSG_GET = 'MAJSOUL_KR_CONSENT_GET';
-    const CONSENT_MSG_SET = 'MAJSOUL_KR_CONSENT_SET';
-    const CONSENT_MSG_STATE = 'MAJSOUL_KR_CONSENT_STATE';
+    const SETTINGS_MSG_GET = 'MAJSOUL_KR_SETTINGS_GET';
+    const SETTINGS_MSG_SET = 'MAJSOUL_KR_SETTINGS_SET';
+    const SETTINGS_MSG_STATE = 'MAJSOUL_KR_SETTINGS_STATE';
     const PRIVACY_POLICY_URL = 'https://github.com/GomPam/mahjongsoul-jp-to-kr/blob/main/PRIVACY.md';
 
-    function createConsentController({ rootWin, isExtension = false, onStateChange } = {}) {
+    function createConsentController({ rootWin, isExtension = false, onStateChange, onPatchEnabledChange } = {}) {
         let consent = null; // null = unset, true = opt-in, false = opt-out
         let initialized = false;
         let attached = false;
@@ -1271,7 +1271,7 @@
 
             if (isExtension) {
                 try {
-                    rootWin.postMessage({ type: CONSENT_MSG_SET, value: consent }, rootWin.location.origin);
+                    rootWin.postMessage({ type: SETTINGS_MSG_SET, noticeReportOptIn: consent }, rootWin.location.origin);
                 } catch (e) {}
             } else {
                 try {
@@ -1389,9 +1389,13 @@
             notifyStateChange();
         }
 
-        function handleConsentMessage(event) {
-            if (event.source !== rootWin || !event.data || event.data.type !== CONSENT_MSG_STATE) return;
-            applyConsentState(event.data.value);
+        function handleSettingsMessage(event) {
+            if (event.source !== rootWin || !event.data || event.data.type !== SETTINGS_MSG_STATE) return;
+            if (event.data.patchEnabled === false && typeof onPatchEnabledChange === 'function') {
+                onPatchEnabledChange(false);
+                return;
+            }
+            applyConsentState(event.data.noticeReportOptIn);
         }
 
         function attach() {
@@ -1400,9 +1404,9 @@
 
             if (isExtension) {
                 if (rootWin && typeof rootWin.addEventListener === 'function') {
-                    rootWin.addEventListener('message', handleConsentMessage);
+                    rootWin.addEventListener('message', handleSettingsMessage);
                     try {
-                        rootWin.postMessage({ type: CONSENT_MSG_GET }, rootWin.location.origin);
+                        rootWin.postMessage({ type: SETTINGS_MSG_GET }, rootWin.location.origin);
                     } catch (e) {}
                     initTimer = setTimeout(() => {
                         initTimer = null;
@@ -1428,7 +1432,7 @@
                 initTimer = null;
             }
             if (isExtension && rootWin && typeof rootWin.removeEventListener === 'function') {
-                rootWin.removeEventListener('message', handleConsentMessage);
+                rootWin.removeEventListener('message', handleSettingsMessage);
             }
             removeBanner();
         }
@@ -1445,7 +1449,7 @@
     }
 
     // --- src/runtime/notice-bridge.js ---
-    const NOTICE_BRIDGE_PREFIX = 'https://__majsoul_notice__.local/';
+    const LOCAL_BRIDGE_PREFIX = 'https://__majsoul_kr__.local/';
     const NOTICE_REPORTED_KEY = 'majsoul_kr_reported_notices';
 
     function createNoticeBridge({ rootWin, state, dataBase, getOriginalFetch, getNotices, consent }) {
@@ -1554,7 +1558,7 @@
             }
         }
 
-        async function handleNoticeBridgeResponse(url) {
+        async function handleBridgeResponse(url) {
             try {
                 const parsed = new URL(url);
                 if (parsed.pathname === '/notices') {
@@ -1574,14 +1578,17 @@
                         headers: { 'content-type': 'application/json; charset=utf-8' }
                     });
                 }
+                if (parsed.pathname === '/notices/report' || parsed.pathname === '/report' || parsed.searchParams.has('d')) {
+                    captureMissingNoticeUrl(url);
+                    return new Response(new Uint8Array(0), { status: 200, statusText: 'OK' });
+                }
             } catch (e) {
-                console.debug(TAG, 'Notice bridge /notices failed:', e);
+                console.debug(TAG, 'Local bridge request failed:', e);
             }
-            captureMissingNoticeUrl(url);
-            return new Response(new Uint8Array(0), { status: 200, statusText: 'OK' });
+            return new Response(new Uint8Array(0), { status: 404, statusText: 'Not Found' });
         }
 
-        return { handleNoticeBridgeResponse, captureMissingNoticeUrl, onConsentChange };
+        return { handleBridgeResponse, captureMissingNoticeUrl, onConsentChange };
     }
 
     // --- src/runtime/intercept.js ---
@@ -1941,8 +1948,8 @@
 
         async function patchedFetch(input, init) {
             const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
-            if (url.startsWith(NOTICE_BRIDGE_PREFIX)) {
-                return noticeBridge.handleNoticeBridgeResponse(url);
+            if (url.startsWith(LOCAL_BRIDGE_PREFIX)) {
+                return noticeBridge.handleBridgeResponse(url);
             }
             const bundleName = getBundleNameFromUrl(url);
 
@@ -1981,11 +1988,11 @@
 
         function patchedXhrSend(body) {
             const url = this.__krPatchUrl || '';
-            if (url.startsWith(NOTICE_BRIDGE_PREFIX)) {
+            if (url.startsWith(LOCAL_BRIDGE_PREFIX)) {
                 const xhr = this;
                 (async () => {
                     try {
-                        const resp = await noticeBridge.handleNoticeBridgeResponse(url);
+                        const resp = await noticeBridge.handleBridgeResponse(url);
                         const isBuf = xhr.responseType === 'arraybuffer';
                         const data = isBuf ? await resp.arrayBuffer() : await resp.text();
                         completeSyntheticXhr(xhr, { status: resp.status, statusText: resp.statusText, data, url, isBuf });
@@ -2094,6 +2101,8 @@
     }
 
     // --- src/index.js ---
+    const PATCH_ENABLED_LOCAL_KEY = 'krPatch_enabled';
+
     function compareVersions(a, b) {
         const partsA = String(a || '0').split('.').map(Number);
         const partsB = String(b || '0').split('.').map(Number);
@@ -2113,8 +2122,22 @@
         return nextSource === 'extension' && previousRuntime.source !== 'extension';
     }
 
-    function bootstrap(version = '4.0.18.4', source = 'userscript', rootWinOverride) {
+    function isPatchEnabled(rootWin) {
+        try {
+            const raw = rootWin && rootWin.localStorage ? rootWin.localStorage.getItem(PATCH_ENABLED_LOCAL_KEY) : null;
+            return raw !== 'false';
+        } catch (e) {
+            return true;
+        }
+    }
+
+    function bootstrap(version = '4.0.18.5', source = 'userscript', rootWinOverride) {
         const rootWin = rootWinOverride || (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window);
+
+        if (source === 'extension' && !isPatchEnabled(rootWin)) {
+            console.log(TAG, `Disabled by user setting (v${version}, ${source})`);
+            return null;
+        }
 
         const previousRuntime = rootWin.__krPatchRuntime;
         if (previousRuntime) {
@@ -2133,17 +2156,24 @@
         const dataBase = resolveDataBase(rootWin);
 
         let noticeBridge = null;
+        let runtime = null;
         const consent = createConsentController({
             rootWin,
             isExtension: source === 'extension',
             onStateChange: (value) => {
                 if (noticeBridge) noticeBridge.onConsentChange(value);
+            },
+            onPatchEnabledChange: (enabled) => {
+                if (enabled === false && runtime) {
+                    console.log(TAG, `Detaching runtime because patch was disabled (v${version}, ${source})`);
+                    runtime.detach();
+                }
             }
         });
         const interceptor = createInterceptor({ rootWin, state, stats, dataBase, consent });
         noticeBridge = interceptor.noticeBridge;
 
-        const runtime = {
+        runtime = {
             source,
             version,
             attach: () => {
@@ -2161,5 +2191,5 @@
         return { state, stats, runtime, consent };
     }
 
-    bootstrap("4.0.18.4", 'userscript');
+    bootstrap("4.0.18.5", 'userscript');
 })();

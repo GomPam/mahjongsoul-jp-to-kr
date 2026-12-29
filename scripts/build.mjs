@@ -109,12 +109,12 @@ export function buildAll() {
     );
     const bridgeJs = bundleModules(
         ['src/extension/storage.js', 'src/extension/bridge.js'],
-        'initConsentBridge();',
+        'initSettingsBridge();',
         version
     );
     const popupJs = bundleModules(
         ['src/extension/storage.js', 'src/extension/popup.js'],
-        'initConsentPopup();',
+        'initSettingsPopup();',
         version
     );
 
