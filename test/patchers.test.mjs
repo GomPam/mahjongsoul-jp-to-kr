@@ -77,7 +77,7 @@ test('patchNoticeBundle injects bridge hook right before return UI_Notice', () =
     ]);
     const patched = patchNoticeBundle(bundle);
     const outLua = readLuaTextAsset(patched, 'UI_Notice.lua');
-    assert.ok(outLua.includes('https://__majsoul_notice__.local/'));
+    assert.ok(outLua.includes('https://__majsoul_kr__.local/'));
     assert.ok(outLua.trimEnd().endsWith('return UI_Notice'));
 });
 

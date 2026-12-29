@@ -4,7 +4,7 @@ import { patchInPlaceSwapBundle, patchVoiceSubtitleBundle, patchKrAssetBundle } 
 import { extractFontBundleData, stripEmptyGlyphsFromTtfCmap, patchFontBundle } from '../patchers/font.js';
 import { applyExtraTranslationsToLangBundle, patchNoticeBundle, patchToolsBundle } from '../patchers/lua.js';
 import { JP_FONT_TARGETS } from './state.js';
-import { NOTICE_BRIDGE_PREFIX, createNoticeBridge } from './notice-bridge.js';
+import { LOCAL_BRIDGE_PREFIX, createNoticeBridge } from './notice-bridge.js';
 
 /**
  * Completes a synthetic XMLHttpRequest response cleanly.
@@ -362,8 +362,8 @@ export function createInterceptor({ rootWin, state, stats, dataBase, consent }) 
 
     async function patchedFetch(input, init) {
         const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
-        if (url.startsWith(NOTICE_BRIDGE_PREFIX)) {
-            return noticeBridge.handleNoticeBridgeResponse(url);
+        if (url.startsWith(LOCAL_BRIDGE_PREFIX)) {
+            return noticeBridge.handleBridgeResponse(url);
         }
         const bundleName = getBundleNameFromUrl(url);
 
@@ -402,11 +402,11 @@ export function createInterceptor({ rootWin, state, stats, dataBase, consent }) 
 
     function patchedXhrSend(body) {
         const url = this.__krPatchUrl || '';
-        if (url.startsWith(NOTICE_BRIDGE_PREFIX)) {
+        if (url.startsWith(LOCAL_BRIDGE_PREFIX)) {
             const xhr = this;
             (async () => {
                 try {
-                    const resp = await noticeBridge.handleNoticeBridgeResponse(url);
+                    const resp = await noticeBridge.handleBridgeResponse(url);
                     const isBuf = xhr.responseType === 'arraybuffer';
                     const data = isBuf ? await resp.arrayBuffer() : await resp.text();
                     completeSyntheticXhr(xhr, { status: resp.status, statusText: resp.statusText, data, url, isBuf });

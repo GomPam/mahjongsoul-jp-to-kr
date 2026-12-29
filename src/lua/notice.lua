@@ -1,6 +1,6 @@
 do
     local _krN, _krC, _krM, _krL, _krF = {}, {}, false, false, false
-    local _krB = "https://__majsoul_notice__.local/"
+    local _krB = "https://__majsoul_kr__.local/"
     local _krH = '0123456789abcdef'
 
     local function _h(s)
@@ -70,7 +70,7 @@ do
                 if LuaTools and LuaTools.AsyncHttpsGetSprite then
                     pcall(function()
                         local j = require('cjson').encode({ hash = k, title = B.title or '', content = B.content or '' })
-                        LuaTools.AsyncHttpsGetSprite(_krB .. 'report?d=' .. _enc(j), function() end)
+                        LuaTools.AsyncHttpsGetSprite(_krB .. 'notices/report?d=' .. _enc(j), function() end)
                     end)
                 end
             end

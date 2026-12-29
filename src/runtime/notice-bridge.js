@@ -1,6 +1,6 @@
 import { TAG } from '../shared/binary.js';
 
-export const NOTICE_BRIDGE_PREFIX = 'https://__majsoul_notice__.local/';
+export const LOCAL_BRIDGE_PREFIX = 'https://__majsoul_kr__.local/';
 export const NOTICE_REPORTED_KEY = 'majsoul_kr_reported_notices';
 
 export function createNoticeBridge({ rootWin, state, dataBase, getOriginalFetch, getNotices, consent }) {
@@ -109,7 +109,7 @@ export function createNoticeBridge({ rootWin, state, dataBase, getOriginalFetch,
         }
     }
 
-    async function handleNoticeBridgeResponse(url) {
+    async function handleBridgeResponse(url) {
         try {
             const parsed = new URL(url);
             if (parsed.pathname === '/notices') {
@@ -129,12 +129,15 @@ export function createNoticeBridge({ rootWin, state, dataBase, getOriginalFetch,
                     headers: { 'content-type': 'application/json; charset=utf-8' }
                 });
             }
+            if (parsed.pathname === '/notices/report' || parsed.pathname === '/report' || parsed.searchParams.has('d')) {
+                captureMissingNoticeUrl(url);
+                return new Response(new Uint8Array(0), { status: 200, statusText: 'OK' });
+            }
         } catch (e) {
-            console.debug(TAG, 'Notice bridge /notices failed:', e);
+            console.debug(TAG, 'Local bridge request failed:', e);
         }
-        captureMissingNoticeUrl(url);
-        return new Response(new Uint8Array(0), { status: 200, statusText: 'OK' });
+        return new Response(new Uint8Array(0), { status: 404, statusText: 'Not Found' });
     }
 
-    return { handleNoticeBridgeResponse, captureMissingNoticeUrl, onConsentChange };
+    return { handleBridgeResponse, captureMissingNoticeUrl, onConsentChange };
 }
