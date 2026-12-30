@@ -2,7 +2,7 @@
 
 # 🀄 작혼 일본 서버 한글 패치
 
-**작혼: 리치 마작 일본 서버(`game.mahjongsoul.com`) 웹 클라이언트용 한국어 패치 (브라우저 확장 프로그램 · 유저스크립트)**
+**작혼: 리치 마작 일본 서버(`game.mahjongsoul.com`) 웹 클라이언트용 한국어 패치**
 
 [![Version](https://img.shields.io/badge/version-4.0.18.5-blueviolet?style=flat-square)](https://github.com/gompam/mahjongsoul-jp-to-kr)
 [![Server](https://img.shields.io/badge/server-JP%20%E2%86%92%20KR-ff69b4?style=flat-square)](https://game.mahjongsoul.com/)
