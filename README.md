@@ -50,7 +50,8 @@
 
 </details>
 
-### 📜 방법 2. 유저스크립트 (PC · 모바일)
+<details>
+<summary><b>📜 방법 2. 유저스크립트 (iOS Safari · 기타 환경)</b></summary>
 
 #### 💻 PC
 
@@ -69,6 +70,8 @@
 
 - **Android**: **Microsoft Edge** 또는 **Firefox** 설치 → 브라우저 내 확장 기능에서 **Tampermonkey** (또는 Violentmonkey) 추가 → [**유저스크립트 설치하기**](https://raw.githubusercontent.com/gompam/mahjongsoul-jp-to-kr/main/dist/mahjongsoul-jp-to-kr-v4.user.js) 클릭 → [작혼 일본 서버](https://game.mahjongsoul.com/) 접속 *(가능하면 위 방법 1의 확장 프로그램 직접 설치를 권장)*
 - **iOS**: [**Userscripts**](https://apps.apple.com/app/userscripts/id1463298887) *(무료)* 또는 [**Tampermonkey**](https://apps.apple.com/app/tampermonkey/id1482490089) 설치 → `설정 → 앱 → Safari → 확장 프로그램`에서 활성화 → 스크립트 추가 → [작혼 일본 서버](https://game.mahjongsoul.com/) 접속
+
+</details>
 
 ---
 
