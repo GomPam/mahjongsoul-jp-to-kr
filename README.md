@@ -43,14 +43,6 @@
 > 💡 기존에 Tampermonkey / Violentmonkey용 유저스크립트를 사용 중이었다면, 구버전과의 중복 실행을 막기 위해 유저스크립트를 비활성화해 주세요. *(최신 버전끼리는 확장 프로그램이 자동으로 우선 실행됩니다.)*
 
 <details>
-<summary><b>수동 설치 (개발자 모드 / 직접 빌드)</b></summary>
-
-- **Chrome / Edge**: `npm run build` 실행 *(또는 [Releases](https://github.com/gompam/mahjongsoul-jp-to-kr/releases)의 `mahjongsoul-jp-to-kr-chromium-v*.zip` 압축 해제)* → `chrome://extensions` *(Edge는 `edge://extensions`)* → **`개발자 모드`** 켜기 → **`압축해제된 확장 프로그램을 로드합니다`** → `dist/extension/chromium` 선택
-- **Firefox**: `about:debugging#/runtime/this-firefox` → **`임시 부가 기능 로드`** → `dist/extension/firefox/manifest.json` 선택
-
-</details>
-
-<details>
 <summary><b>📜 방법 2. 유저스크립트 (iOS Safari · 기타 환경)</b></summary>
 
 #### 💻 PC
@@ -70,6 +62,14 @@
 
 - **Android**: **Microsoft Edge** 또는 **Firefox** 설치 → 브라우저 내 확장 기능에서 **Tampermonkey** (또는 Violentmonkey) 추가 → [**유저스크립트 설치하기**](https://raw.githubusercontent.com/gompam/mahjongsoul-jp-to-kr/main/dist/mahjongsoul-jp-to-kr-v4.user.js) 클릭 → [작혼 일본 서버](https://game.mahjongsoul.com/) 접속 *(가능하면 위 방법 1의 확장 프로그램 직접 설치를 권장)*
 - **iOS**: [**Userscripts**](https://apps.apple.com/app/userscripts/id1463298887) *(무료)* 또는 [**Tampermonkey**](https://apps.apple.com/app/tampermonkey/id1482490089) 설치 → `설정 → 앱 → Safari → 확장 프로그램`에서 활성화 → 스크립트 추가 → [작혼 일본 서버](https://game.mahjongsoul.com/) 접속
+
+</details>
+
+<details>
+<summary><b>🛠️ 방법 3. 수동 설치 (개발자 모드 / 직접 빌드)</b></summary>
+
+- **Chrome / Edge**: `npm run build` 실행 *(또는 [Releases](https://github.com/gompam/mahjongsoul-jp-to-kr/releases)의 `mahjongsoul-jp-to-kr-chromium-v*.zip` 압축 해제)* → `chrome://extensions` *(Edge는 `edge://extensions`)* → **`개발자 모드`** 켜기 → **`압축해제된 확장 프로그램을 로드합니다`** → `dist/extension/chromium` 선택
+- **Firefox**: `about:debugging#/runtime/this-firefox` → **`임시 부가 기능 로드`** → `dist/extension/firefox/manifest.json` 선택
 
 </details>
 
