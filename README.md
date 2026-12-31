@@ -29,7 +29,7 @@
 1. 사용 중인 브라우저 스토어에서 확장 프로그램 설치
    - **Chrome / Whale 등 Chromium 계열**: [**Chrome 웹 스토어에서 설치하기**](https://chromewebstore.google.com/detail/igknhcainipikahcadldeggfnacmmbph)
    - **Microsoft Edge**: [**Edge Add-ons에서 설치하기**](https://microsoftedge.microsoft.com/addons/detail/ndhkjbiimddgoceeboajfelgdcblobfe)
-   - **Firefox**: [**Firefox Add-ons에서 설치하기**](https://addons.mozilla.org/ko/firefox/addon/mahjongsoul-jp-to-kr/) *(스토어 심사 중)*
+   - **Firefox**: [**Firefox Add-ons에서 설치하기**](https://addons.mozilla.org/ko/firefox/addon/mahjongsoul-jp-to-kr/)
 2. [작혼 일본 서버](https://game.mahjongsoul.com/) 접속
 
 #### 📱 모바일 (Android)
@@ -37,7 +37,7 @@
 1. Google Play에서 **Firefox** *(142 이상)* 또는 **Microsoft Edge** 설치
 2. 브라우저에서 확장 프로그램 설치
    - **Microsoft Edge**: [**Edge Add-ons 설치 페이지**](https://microsoftedge.microsoft.com/addons/detail/ndhkjbiimddgoceeboajfelgdcblobfe) 접속 → **`받기`** 클릭 *(모바일 스토어 목록에 표시되지 않는 경우 아래 방법 2 이용)*
-   - **Firefox**: [**Firefox Add-ons 설치 페이지**](https://addons.mozilla.org/ko/firefox/addon/mahjongsoul-jp-to-kr/) 접속 → **`Firefox에 추가`** 클릭 *(스토어 심사 중)*
+   - **Firefox**: [**Firefox Add-ons 설치 페이지**](https://addons.mozilla.org/ko/firefox/addon/mahjongsoul-jp-to-kr/) 접속 → **`Firefox에 추가`** 클릭
 3. [작혼 일본 서버](https://game.mahjongsoul.com/) 접속 *(iOS Safari는 아래 방법 2 이용)*
 
 > 💡 기존에 Tampermonkey / Violentmonkey용 유저스크립트를 사용 중이었다면, 구버전과의 중복 실행을 막기 위해 유저스크립트를 비활성화해 주세요. *(최신 버전끼리는 확장 프로그램이 자동으로 우선 실행됩니다.)*
